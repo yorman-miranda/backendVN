@@ -10,7 +10,10 @@ public class CorsConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")// Permite todos los endpoints
-                .allowedOrigins("https://velvet-nails-iota.vercel.app/") // Reemplaza con tu dominio real de Vercel
+                .allowedOrigins(
+                        "https://velvet-nails-iota.vercel.app",
+                        "http://localhost:4200"
+                )
                 .allowedMethods("GET", "POST", "PUT","PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true);
