@@ -20,10 +20,13 @@ import java.sql.Date;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
 public class CitaServiceImpl implements CitaService {
+    private static final ZoneId ZONA_HORARIA = ZoneId.of("America/Bogota");
+
 
     private final CitaMapper citaMapper;
     private final CitaRepository citaRepository;
@@ -44,6 +47,10 @@ public class CitaServiceImpl implements CitaService {
         Date fecha = Date.valueOf(LocalDate.of(request.getAnio(), request.getMes(), request.getDia()));
 
         verificarFechaCita(request.getAnio(), request.getMes(), request.getDia());
+        validarAnticipacionAgendamiento(
+                fecha.toLocalDate().atTime(request.getHoraCita(), 0),
+                LocalDateTime.now(ZONA_HORARIA)
+        );
         validarCupo(fecha, request.getHoraCita(), request.getTiempoCita(), null);
         cita.setHoraCita(request.getHoraCita());
         cita.setFechaCita(fecha);
@@ -70,7 +77,7 @@ public class CitaServiceImpl implements CitaService {
     @Override
     public CitaResponseDTO update(Long id, CitaRequestDTO request) {
         Cita cita = findByIdOrThrow(id);
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = LocalDateTime.now(ZONA_HORARIA);
         Date fecha = Date.valueOf(LocalDate.of(request.getAnio(), request.getMes(), request.getDia()));
         validarAnticipacion(
                 cita,
@@ -157,26 +164,40 @@ public class CitaServiceImpl implements CitaService {
     public void verificarFechaCita(int anio, int mes, int dia ){
 
         LocalDate fechaCita = LocalDate.of(anio, mes,dia);
-        LocalDate actual = LocalDate.now();
+        LocalDate actual = LocalDate.now(ZONA_HORARIA);
 
         if( fechaCita.isBefore(actual)){
             throw(new fechaIvalida("Fecha Invalida"));
         }
     }
 
-    private void validarCupo(Date fecha, int hora, int duracion, Long idExcluir) {
-        if ((duracion != 2 && duracion != 3) || hora < 8 || hora + duracion > 17) {
-            throw new ExistFechaAndHora("La cita debe durar 2 o 3 horas y finalizar antes de las 17:00");
+    void validarAnticipacionAgendamiento(LocalDateTime inicioCita, LocalDateTime ahora) {
+        if (inicioCita.isBefore(ahora.plusHours(24))) {
+            throw new fechaIvalida("Las citas deben agendarse con al menos 24 horas de anticipación");
         }
-        if (duracion == 3 && hora != 8 && hora + duracion != 17) {
-            throw new ExistFechaAndHora("La cita de 3 horas debe ser la primera o la última del día");
+    }
+
+    void validarCupo(Date fecha, int hora, int duracion, Long idExcluir) {
+        if ((duracion != 2 && duracion != 3) || hora < 8 || hora + duracion > 19) {
+            throw new ExistFechaAndHora("La cita debe durar 2 o 3 horas y finalizar a más tardar a las 19:00");
+        }
+        if (duracion == 3 && hora != 8 && hora != 16) {
+            throw new ExistFechaAndHora("La cita de 3 horas debe iniciar a las 8:00 o a las 16:00");
         }
         LocalDate diaCita = fecha.toLocalDate();
-        if (diaCita.equals(LocalDate.now()) && hora <= LocalTime.now().getHour()) {
+        if (diaCita.equals(LocalDate.now(ZONA_HORARIA)) && hora <= LocalTime.now(ZONA_HORARIA).getHour()) {
             throw new ExistFechaAndHora("No se puede agendar una hora que ya pasó");
         }
 
         List<Cita> citasDelDia = citaRepository.findByFechaCita(fecha);
+        long citasActivas = citasDelDia.stream()
+                .filter(cita -> cita.getEstadoCita() != EstadoCita.RECHAZADA)
+                .filter(cita -> idExcluir == null || !idExcluir.equals(cita.getIdCita()))
+                .count();
+        if (citasActivas >= 5) {
+            throw new ExistFechaAndHora("No se permiten más de 5 citas por día");
+        }
+
         for (Cita citaExistente : citasDelDia) {
             if (citaExistente.getEstadoCita() == EstadoCita.RECHAZADA) {
                 continue;
