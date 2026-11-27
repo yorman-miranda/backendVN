@@ -12,6 +12,7 @@ public class CorsFilterConfig {
     public CorsFilter corsFilter() {
         CorsConfiguration config = new CorsConfiguration();
         config.addAllowedOrigin("https://velvet-nails-iota.vercel.app");
+        config.addAllowedOrigin("https://velvet-nails-seven.vercel.app");
         config.addAllowedOrigin("http://localhost:4200");
         config.addAllowedMethod("*");
         config.addAllowedHeader("*");
