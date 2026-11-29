@@ -76,18 +76,22 @@ class CitaServiceImplTest {
     }
 
     @Test
-    void allowsThreeHourAppointmentsOnlyAtEightOrSixteen() {
+    void allowsThreeHourAppointmentsAtAnyStartTimeThatEndsBySeventeen() {
         Date fecha = Date.valueOf("2027-05-20");
         CitaServiceImpl service = serviceConCitas(fecha, List.of());
 
         assertDoesNotThrow(() -> service.validarCupo(fecha, 8, 3, null));
-        assertDoesNotThrow(() -> service.validarCupo(fecha, 16, 3, null));
+        assertDoesNotThrow(() -> service.validarCupo(fecha, 9, 3, null));
+        assertDoesNotThrow(() -> service.validarCupo(fecha, 14, 3, null));
 
-        ExistFechaAndHora error = assertThrows(
+        assertThrows(
                 ExistFechaAndHora.class,
-                () -> service.validarCupo(fecha, 10, 3, null)
+                () -> service.validarCupo(fecha, 15, 3, null)
         );
-        assertTrue(error.getMessage().contains("8:00 o a las 16:00"));
+        assertThrows(
+                ExistFechaAndHora.class,
+                () -> service.validarCupo(fecha, 16, 2, null)
+        );
     }
 
     @Test
