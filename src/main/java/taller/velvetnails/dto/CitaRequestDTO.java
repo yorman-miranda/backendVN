@@ -27,7 +27,7 @@ public class CitaRequestDTO {
     private int anio;
 
     @Positive
-    @Min(8) @Max(15)
+    @Min(8) @Max(17)
     private int horaCita;
     //@NotBlank
     //private Image comprobantePago;
