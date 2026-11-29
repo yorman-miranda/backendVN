@@ -178,8 +178,10 @@ public class CitaServiceImpl implements CitaService {
     }
 
     void validarCupo(Date fecha, int hora, int duracion, Long idExcluir) {
-        if ((duracion != 2 && duracion != 3) || hora < 8 || hora + duracion > 17) {
-            throw new ExistFechaAndHora("La cita debe durar 2 o 3 horas y finalizar a más tardar a las 17:00");
+        if ((duracion != 2 && duracion != 3) || hora < 8 || hora > 17 || hora + duracion > 20) {
+            throw new ExistFechaAndHora(
+                    "La cita debe durar 2 o 3 horas, iniciar entre las 8:00 y las 17:00 y finalizar a más tardar a las 20:00"
+            );
         }
         LocalDate diaCita = fecha.toLocalDate();
         if (diaCita.equals(LocalDate.now(ZONA_HORARIA)) && hora <= LocalTime.now(ZONA_HORARIA).getHour()) {
@@ -207,9 +209,6 @@ public class CitaServiceImpl implements CitaService {
                     && citaExistente.getHoraCita() < hora + duracion;
             if (seCruza) {
                 throw new ExistFechaAndHora("Ese horario se cruza con otra cita");
-            }
-            if (duracion == 3 && citaExistente.getTiempoCita() == 3) {
-                throw new ExistFechaAndHora("Solo se permite una cita de 3 horas por día");
             }
         }
     }

@@ -76,34 +76,29 @@ class CitaServiceImplTest {
     }
 
     @Test
-    void allowsThreeHourAppointmentsAtAnyStartTimeThatEndsBySeventeen() {
+    void allowsAppointmentsToStartThroughSeventeenAndFinishByTwenty() {
         Date fecha = Date.valueOf("2027-05-20");
         CitaServiceImpl service = serviceConCitas(fecha, List.of());
 
         assertDoesNotThrow(() -> service.validarCupo(fecha, 8, 3, null));
         assertDoesNotThrow(() -> service.validarCupo(fecha, 9, 3, null));
-        assertDoesNotThrow(() -> service.validarCupo(fecha, 14, 3, null));
+        assertDoesNotThrow(() -> service.validarCupo(fecha, 17, 3, null));
+        assertDoesNotThrow(() -> service.validarCupo(fecha, 17, 2, null));
 
         assertThrows(
                 ExistFechaAndHora.class,
-                () -> service.validarCupo(fecha, 15, 3, null)
-        );
-        assertThrows(
-                ExistFechaAndHora.class,
-                () -> service.validarCupo(fecha, 16, 2, null)
+                () -> service.validarCupo(fecha, 18, 2, null)
         );
     }
 
     @Test
-    void allowsOnlyOneThreeHourAppointmentPerDay() {
+    void allowsMultipleNonOverlappingThreeHourAppointmentsPerDay() {
         Date fecha = Date.valueOf("2027-05-20");
         CitaServiceImpl service = serviceConCitas(fecha, List.of(new Cita(fecha, 8, 3)));
 
-        ExistFechaAndHora error = assertThrows(
-                ExistFechaAndHora.class,
-                () -> service.validarCupo(fecha, 16, 3, null)
-        );
-        assertTrue(error.getMessage().contains("Solo se permite una cita de 3 horas"));
+        assertDoesNotThrow(() -> service.validarCupo(fecha, 11, 3, null));
+        assertDoesNotThrow(() -> service.validarCupo(fecha, 14, 3, null));
+        assertDoesNotThrow(() -> service.validarCupo(fecha, 17, 3, null));
     }
 
     @Test
